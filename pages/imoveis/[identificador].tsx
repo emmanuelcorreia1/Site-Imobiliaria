@@ -10,7 +10,11 @@ import {
   obterImovelPorId,
 } from "../../src/lib/imovelRepository";
 import { escolherSimilares } from "../../src/lib/similares";
-import { formatarPreco } from "../../src/lib/formatar";
+import {
+  formatarPreco,
+  formatarPrecoExibicao,
+  temPreco,
+} from "../../src/lib/formatar";
 import type { Imovel } from "../../src/lib/types";
 
 interface Compartilhamento {
@@ -46,9 +50,10 @@ function imagemParaCompartilhar(src: string, siteUrl: string): string {
 }
 
 function montarDescricaoCompartilhar(imovel: Imovel): string {
-  const partes: string[] = [
-    `R$ ${formatarPreco(imovel.preco)}${imovel.finalidade === "locacao" ? "/mês" : ""}`,
-  ];
+  const partes: string[] = [];
+  if (temPreco(imovel.preco)) {
+    partes.push(formatarPrecoExibicao(imovel.preco, imovel.finalidade));
+  }
   if (imovel.area > 0) partes.push(`${formatarPreco(imovel.area)} m²`);
   if (imovel.quartos > 0) {
     partes.push(`${imovel.quartos} ${imovel.quartos === 1 ? "quarto" : "quartos"}`);
@@ -306,14 +311,15 @@ export default function DetalheImovelPage({
                   ))}
                 </span>
               )}
-              {imovel.precoAnterior && imovel.precoAnterior > imovel.preco && (
+              {temPreco(imovel.preco) &&
+                imovel.precoAnterior &&
+                imovel.precoAnterior > imovel.preco && (
                 <span className="diPrecoAnterior">
                   de R$ {formatarPreco(imovel.precoAnterior)}
                 </span>
               )}
               <strong className="diPreco">
-                R$ {formatarPreco(imovel.preco)}
-                {imovel.finalidade === "locacao" ? "/mês" : ""}
+                {formatarPrecoExibicao(imovel.preco, imovel.finalidade)}
               </strong>
 
               {/* Especificações */}
@@ -484,13 +490,18 @@ export const getServerSideProps: GetServerSideProps = async ({ params }) => {
     description: imovel.descricao.slice(0, 500),
     url: compartilhamento.url,
     image: fotos.slice(0, 6).map((src) => urlAbsoluta(src, siteUrl)),
-    offers: {
-      "@type": "Offer",
-      url: compartilhamento.url,
-      price: imovel.preco,
-      priceCurrency: "BRL",
-      availability: "https://schema.org/InStock",
-    },
+    // Sem preço divulgado: não declarar "offers" (preço 0 seria dado falso).
+    ...(temPreco(imovel.preco)
+      ? {
+          offers: {
+            "@type": "Offer",
+            url: compartilhamento.url,
+            price: imovel.preco,
+            priceCurrency: "BRL",
+            availability: "https://schema.org/InStock",
+          },
+        }
+      : {}),
   }).replace(/</g, "\\u003c");
 
   return {

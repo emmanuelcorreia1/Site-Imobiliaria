@@ -1,5 +1,10 @@
 import Link from "next/link";
-import { formatarFinalidade, formatarPreco } from "../lib/formatar";
+import {
+  formatarFinalidade,
+  formatarPreco,
+  formatarPrecoExibicao,
+  temPreco,
+} from "../lib/formatar";
 import type { Imovel } from "../lib/types";
 
 interface ImovelCardProps {
@@ -62,13 +67,14 @@ export default function ImovelCard({ imovel }: ImovelCardProps) {
         <div className="preco">
           <p>Preço</p>
           <strong>
-            {imovel.precoAnterior && imovel.precoAnterior > imovel.preco && (
+            {temPreco(imovel.preco) &&
+              imovel.precoAnterior &&
+              imovel.precoAnterior > imovel.preco && (
               <span className="precoAnterior">
                 de R$ {formatarPreco(imovel.precoAnterior)}
               </span>
             )}
-            R$ {formatarPreco(imovel.preco)}
-            {imovel.finalidade === "locacao" ? "/mês" : ""}
+            {formatarPrecoExibicao(imovel.preco, imovel.finalidade)}
           </strong>
         </div>
 
